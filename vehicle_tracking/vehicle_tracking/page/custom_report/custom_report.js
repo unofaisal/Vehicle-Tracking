@@ -12,6 +12,8 @@ frappe.pages['custom-report'].on_page_load = function (wrapper) {
         title: '',
         single_column: true
     });
+    const $main = $(page.main);   // scope all lookups to this page
+    const esc = (v) => frappe.utils.escape_html(v == null ? "" : String(v));
 
     page.set_primary_action("Refresh", function () {
     refreshPage();
@@ -29,33 +31,33 @@ frappe.pages['custom-report'].on_page_load = function (wrapper) {
         setDefaultDates();
 
         // When resource changes, load templates
-        $(document).on("change", "#resource-select", function () {
+        $main.on("change", "#resource-select", function () {
             loadTemplates();
 
         });
 
         // Handle Execute Report button
-        $(document).on("click", "#execute-report", function () {
+        $main.on("click", "#execute-report", function () {
             executeReport();
         });
 
         // Clear results
-        $(document).on("click", "#clear-result", function () {
+        $main.on("click", "#clear-result", function () {
             clearReport();
-            // $("#result-area").empty();
+            // $main.find("#result-area").empty();
         });
     }
 
     // Refersh Page Function
     function refreshPage() {
     // Clear all inputs and results
-    $("#resource-select").val("");
-    $("#template-select").empty();
-    $("#vehicle-select").val("");
-    $("#from-date").val("");
-    $("#to-date").val("");
-    $("#result-area").empty();
-    $("#log").empty();
+    $main.find("#resource-select").val("");
+    $main.find("#template-select").empty();
+    $main.find("#vehicle-select").val("");
+    $main.find("#from-date").val("");
+    $main.find("#to-date").val("");
+    $main.find("#result-area").empty();
+    $main.find("#log").empty();
 
     // Reload dropdowns
     loadResources();
@@ -73,8 +75,8 @@ frappe.pages['custom-report'].on_page_load = function (wrapper) {
     // To Date = today 23:59
     let toDate = `${yyyy}-${mm}-${dd}T23:59`;
 
-    $("#from-date").val(fromDate);
-    $("#to-date").val(toDate);
+    $main.find("#from-date").val(fromDate);
+    $main.find("#to-date").val(toDate);
 }
 
     // Load Resources
@@ -86,7 +88,7 @@ frappe.pages['custom-report'].on_page_load = function (wrapper) {
                 fields: ["name"]
             },
             callback: function (r) {
-                let resourceSelect = $("#resource-select");
+                let resourceSelect = $main.find("#resource-select");
                 resourceSelect.empty();
 
                 if (r.message && r.message.length > 0) {
@@ -103,11 +105,11 @@ frappe.pages['custom-report'].on_page_load = function (wrapper) {
 
     // Load Templates
     function loadTemplates() {
-        let resource = $("#resource-select").val();
+        let resource = $main.find("#resource-select").val();
         console.log("Selected resource:", resource);
 
         if (!resource) {
-            $("#template-select").empty().append('<option value="">No Templates Found</option>');
+            $main.find("#template-select").empty().append('<option value="">No Templates Found</option>');
             return;
         }
 
@@ -115,7 +117,7 @@ frappe.pages['custom-report'].on_page_load = function (wrapper) {
             method: "vehicle_tracking.vehicle_tracking.page.custom_report.custom_report.get_template_name",
             args: { resource: resource },
             callback: function (r) {
-                let templateSelect = $("#template-select");
+                let templateSelect = $main.find("#template-select");
                 templateSelect.empty();
 
                 if (r.message && r.message.length > 0) {
@@ -139,7 +141,7 @@ frappe.pages['custom-report'].on_page_load = function (wrapper) {
                 limit_page_length: 0
             },
             callback: function (r) {
-                let vehicleSelect = $("#vehicle-select");
+                let vehicleSelect = $main.find("#vehicle-select");
                 vehicleSelect.empty();
 
                 if (r.message && r.message.length > 0) {
@@ -155,11 +157,11 @@ frappe.pages['custom-report'].on_page_load = function (wrapper) {
 
     // Execute Report
     function executeReport() {
-        let resource = $("#resource-select").val();
-        let template = $("#template-select").val();
-        let vehicle = $("#vehicle-select").val();
-        let from_date = $("#from-date").val();
-        let to_date = $("#to-date").val();
+        let resource = $main.find("#resource-select").val();
+        let template = $main.find("#template-select").val();
+        let vehicle = $main.find("#vehicle-select").val();
+        let from_date = $main.find("#from-date").val();
+        let to_date = $main.find("#to-date").val();
 
         console.log("Execute clicked:", { resource, template, vehicle, from_date, to_date });
 
@@ -167,11 +169,19 @@ frappe.pages['custom-report'].on_page_load = function (wrapper) {
             frappe.msgprint("Please select From and To Date");
             return;
         }
+        if (new Date(from_date) >= new Date(to_date)) {
+            frappe.msgprint("The From Date must be before the To Date");
+            return;
+        }
+        if (!resource || !template || !vehicle) {
+            frappe.msgprint("Please select a resource, a template and a unit");
+            return;
+        }
 
-        $("#loader").show();
-        $("#result-area").empty();
+        $main.find("#loader").show();
+        $main.find("#result-area").empty();
 
-        let executeBtn = $("#execute-report");
+        let executeBtn = $main.find("#execute-report");
         executeBtn.prop("disabled", true);
 
         frappe.call({
@@ -181,12 +191,12 @@ frappe.pages['custom-report'].on_page_load = function (wrapper) {
                 resource: resource,
                 template: template,
                 unit: vehicle,
-                start: from_date,
-                end: to_date
+                start: Math.floor(new Date(from_date).getTime() / 1000),
+                end: Math.floor(new Date(to_date).getTime() / 1000)
             },
             callback: function (r) {
                 console.log("API Response:", r);
-                $("#loader").hide();
+                $main.find("#loader").hide();
                 executeBtn.prop("disabled", false);
 
                 if (r.message) {
@@ -198,15 +208,17 @@ frappe.pages['custom-report'].on_page_load = function (wrapper) {
 						indicator: 'green',  
 						duration: 3         
 					});
-                    $("#log").text("Report executed successfully.");
-                    // $("#result-area").html(`<pre>${JSON.stringify(r.message, null, 2)}</pre>`);
+                    $main.find("#log").text("Report executed successfully.");
+                    // $main.find("#result-area").html(`<pre>${JSON.stringify(r.message, null, 2)}</pre>`);
                 } else {
-                    $("#log").text("No data returned from report.");
+                    $main.find("#log").text("No data returned from report.");
                 }
             },
             error: function (err) {
                 console.error("Error:", err);
-                $("#log").text("Error while executing report. Check console.");
+                $main.find("#loader").hide();
+                executeBtn.prop("disabled", false);
+                $main.find("#log").text("Error while executing report. Check console.");
             }
         });
     }
@@ -218,8 +230,8 @@ frappe.pages['custom-report'].on_page_load = function (wrapper) {
                 <div id="table-buttons-container" style="display:flex; justify-content:space-between; align-items:center; margin-bottom:15px;">
                     <div id="table-buttons">
                         ${Object.keys(reportData).map(tableName => `
-                            <button class="btn btn-sm btn-secondary table-btn" data-table="${tableName}">
-                                ${tableName}
+                            <button class="btn btn-sm btn-secondary table-btn" data-table="${esc(tableName)}">
+                                ${esc(tableName)}
                             </button>
                         `).join('')}
                     </div>
@@ -236,15 +248,14 @@ frappe.pages['custom-report'].on_page_load = function (wrapper) {
                 <div id="table-container"></div>
             `;
 
-            $("#result-area").html(containerHtml);
+            $main.find("#result-area").html(containerHtml);
 
 
         let firstTable = Object.keys(reportData)[0];
         renderTable(firstTable);
 
-        $(".table-btn").on("click", function () {
-            $(".table-btn").removeClass("active");
-            console.log("this selected button ============>>>>>>>",$(".table-btn"))
+        $main.find(".table-btn").on("click", function () {
+            $main.find(".table-btn").removeClass("active");
             $(this).addClass("active");
             let selectedTable = $(this).data("table");
             renderTable(selectedTable);
@@ -255,25 +266,25 @@ frappe.pages['custom-report'].on_page_load = function (wrapper) {
             if (!tableInfo || !tableInfo.colums || !tableInfo.rows) return;
 
             let tableRowsHtml = tableInfo.rows.map(row => `
-                <tr>${row.map(cell => `<td>${cell}</td>`).join("")}</tr>
+                <tr>${row.map(cell => `<td>${esc(cell)}</td>`).join("")}</tr>
             `).join("");
             let tableHtml = `
-                <h5 style="margin-top:4px;">${tableName}</h5>
+                <h5 style="margin-top:4px;">${esc(tableName)}</h5>
                 <div class="table-scroll-vertical">
                     <table class="table table-bordered table-sm">
                         <thead>
-                            <tr style = "font-size=12px;">
-                                ${tableInfo.colums.map(col => `<th>${col}</th>`).join("")}
+                            <tr style = "font-size:12px;">
+                                ${tableInfo.colums.map(col => `<th>${esc(col)}</th>`).join("")}
                             </tr>
                         </thead>
-                        <tbody style="font-size=12px;">
+                        <tbody style="font-size:12px;">
                             ${tableRowsHtml}
                         </tbody>
                     </table>
                 </div>
             `;
 
-            $("#table-container").html(tableHtml);
+            $main.find("#table-container").html(tableHtml);
 
         }
         // ✅ Excel export function
@@ -310,19 +321,19 @@ frappe.pages['custom-report'].on_page_load = function (wrapper) {
     }
 
     // ✅ Handle Export Clicks
-    $(document).on("click", "#export-dropdown .dropdown-item", function (e) {
+    $main.on("click", "#export-dropdown .dropdown-item", function (e) {
         e.preventDefault();
         let format = $(this).data("format");
-        let tableEl = $("#table-container table")[0]; // Currently displayed table
-        let tableName = $(".table-btn.active").text() || firstTable;
+        let tableEl = $main.find("#table-container table")[0]; // Currently displayed table
+        let tableName = $main.find(".table-btn.active").text() || firstTable;
 
         if (!tableEl) {
             frappe.msgprint("No table to export!");
             return;
         }
 
-        let vehicle_name = $("#vehicle-select").val()
-        let template_name = $("#template-select").val()
+        let vehicle_name = $main.find("#vehicle-select").val()
+        let template_name = $main.find("#template-select").val()
         let fileBase = `${vehicle_name}_${template_name}`;
 
         // ✅ Print data for debugging
@@ -349,8 +360,8 @@ frappe.pages['custom-report'].on_page_load = function (wrapper) {
         method: "vehicle_tracking.vehicle_tracking.page.custom_report.custom_report.clean_up_result",
         callback: function (r) {
             // Always clear UI first
-            $("#result-area").empty();
-            $("#log").empty();
+            $main.find("#result-area").empty();
+            $main.find("#log").empty();
 
 
             // Check API response
@@ -360,14 +371,14 @@ frappe.pages['custom-report'].on_page_load = function (wrapper) {
                     indicator: "green",
                     duration: 3
                 });
-                // $("#result-area").html(`<pre>${JSON.stringify(r.message, null, 2)}</pre>`);
+                // $main.find("#result-area").html(`<pre>${JSON.stringify(r.message, null, 2)}</pre>`);
             } else {
                 frappe.show_alert({
                     message: "Error in report clearing!",
                     indicator: "red",
                     duration: 3
                 });
-                $("#log").text("Report is not being Cleared. Please Refersh the page");
+                $main.find("#log").text("Report is not being Cleared. Please Refersh the page");
             }
         },
         error: function (err) {

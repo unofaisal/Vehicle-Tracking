@@ -1,67 +1,58 @@
-<div class="custom-report">
-    <div class="form-group">
-      <label>Select Resource:</label>
-      <select id="resource-select" class="form-control">
-      </select>
+<div class="vt-page vt-report-page">
+    <div class="vt-card">
+        <div class="vt-form-grid">
+            <div class="form-group">
+                <label for="resource-select">{{ __("Select Resource") }}</label>
+                <select id="resource-select" class="form-control"></select>
+            </div>
+
+            <div class="form-group">
+                <label for="template-select">{{ __("Select Template") }}</label>
+                <select id="template-select" class="form-control"></select>
+            </div>
+
+            <div class="form-group">
+                <label for="vehicle-select">{{ __("Select Unit") }}</label>
+                <select id="vehicle-select" class="form-control"></select>
+            </div>
+
+            <div class="form-group">
+                <label for="from-date">{{ __("From Date") }}</label>
+                <input type="datetime-local" id="from-date" class="form-control" />
+            </div>
+
+            <div class="form-group">
+                <label for="to-date">{{ __("To Date") }}</label>
+                <input type="datetime-local" id="to-date" class="form-control" />
+            </div>
+        </div>
+
+        <div class="vt-actions">
+            <button class="btn btn-primary btn-sm" id="execute-report">{{ __("Execute Report") }}</button>
+            <button class="btn btn-secondary btn-sm" id="clear-result">{{ __("Clear Result") }}</button>
+        </div>
+
+        <div id="loader" style="display:none;" class="vt-loader">
+            <i class="fa fa-spinner fa-spin"></i>
+            <span>{{ __("Generating report, please wait...") }}</span>
+        </div>
+        <div id="log" class="vt-log"></div>
     </div>
 
-    <div class="form-group">
-      <label>Select Template:</label>
-      <select id="template-select" class="form-control">
-    </select>
-      
-    </div>
-
-    <div class="form-group">
-      <label>Select Unit:</label>
-      <select id="vehicle-select" class="form-control"></select>
-    </div>
-
-    <div class="form-group">
-      <label>From Date:</label>
-      <input type="datetime-local" id="from-date" class="form-control" />
-    </div>
-
-    <div class="form-group">
-      <label>To Date:</label>
-      <input type="datetime-local" id="to-date" class="form-control" />
-    </div>
-
-    <div class="form-actions" style="margin-top:10px;">
-      <button class="btn btn-primary" id="execute-report">Execute Report</button>
-      <button class="btn btn-secondary" id="clear-result">Clear Result</button>
-    </div>
-  
-  <div id="loader" style="display:none; text-align:center; padding:20px;">
-  <i class="fa fa-spinner fa-spin" style="font-size:24px; color:#007bff;"></i>
-  <p>Generating report, please wait...</p>
-  </div>
-
-  </div>
-    <div id="log" style="margin-top:15px; color: green;"></div>
-    <div id="result-area" style="margin-top: 20px;"></div>
-  </div>
-
+    <div id="result-area"></div>
+</div>
 
 <style>
-.table-scroll-vertical {
-    max-height: 400px; /* adjust as needed */
-    overflow-y: auto;
-    overflow-x: auto; /* horizontal scroll as well */
-    display: block;
-}
-
-/* Table sticky header */
-.table-scroll-vertical table {
-    width: 100%;
-    border-collapse: collapse;
-}
-
-.table-scroll-vertical table thead th {
-    position: sticky;
-    top: 0;
-    background-color: #f8f9fa;
-    z-index: 5;
-    text-align: left;
-}
+    /* Breathing room from the page edges; fields no longer stretch side to side */
+    .vt-page { padding: 16px 24px 32px; max-width: 1400px; margin: 0 auto; }
+    .vt-card { padding: 16px 20px; margin-bottom: 20px; background: var(--card-bg, #fff); border: 1px solid var(--border-color, #d1d8dd); border-radius: 8px; }
+    .vt-form-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 0 20px; max-width: 900px; }
+    .vt-actions { display: flex; gap: 8px; margin-top: 4px; }
+    .vt-loader { margin-top: 14px; color: var(--text-muted, #6c7680); }
+    .vt-loader i { margin-right: 6px; color: var(--primary, #007bff); }
+    .vt-log { margin-top: 12px; color: var(--green-600, #28a745); }
+    .table-scroll-vertical { max-height: 480px; overflow: auto; }
+    .table-scroll-vertical table { width: 100%; border-collapse: collapse; }
+    .table-scroll-vertical table thead th { position: sticky; top: 0; z-index: 5; text-align: left; background: var(--subtle-fg, #f8f9fa); }
+    @media (max-width: 576px) { .vt-page { padding: 12px 12px 24px; } }
 </style>

@@ -44,68 +44,66 @@ def get_template_name(resource):
     doc = frappe.get_doc("Resources", resource)
     return [row.template_name for row in doc.templates]
 
-@frappe.whitelist()
-def get_report_result(resource,template,unit,start,end):
+def _to_epoch(value):
+    """The page sends exact Unix seconds; accept ISO strings (read as UTC) for older callers."""
     try:
-        start_dt = datetime.fromisoformat(start) 
-        end_dt = datetime.fromisoformat(end)
+        return int(float(value))
+    except (TypeError, ValueError):
+        return int(datetime.fromisoformat(value).replace(tzinfo=timezone.utc).timestamp())
 
-        doc = frappe.get_doc("Sessions Management","Report Execution")
+
+def _exec_report(sid, params):
+    url = f"https://hst-api.wialon.com/wialon/ajax.html?svc=report/exec_report&params={frappe.as_json(params)}&sid={sid}"
+    return requests.post(url, timeout=60).json()
+
+
+@frappe.whitelist()
+def get_report_result(resource, template, unit, start, end):
+    try:
+        start_time = _to_epoch(start)
+        end_time = _to_epoch(end)
+        if start_time >= end_time:
+            frappe.throw("The start time must be before the end time.")
+
+        doc = frappe.get_doc("Sessions Management", "Report Execution")
         sid = doc.session_id
 
-        print(f"sid = {sid}")
-        if sid == None:
-            print("IFFFF")
-            sid,gis_id = login()
-            update_session_id("Report Execution",sid,gis_id)
-        
+        if sid is None:
+            sid, gis_id = login()
+            update_session_id("Report Execution", sid, gis_id)
+
         params = {
-                "reportResourceId": frappe.db.get_value("Resources", resource, "resource_id"),
-                "reportTemplateId": frappe.db.get_value("Resource Report Template", {"parent": resource,"template_name":template},"template_id"),
-                "reportTemplate": None,
-                "reportObjectId": frappe.db.get_value("Vehicle", unit, "custom_vehicle_id"),
-                "reportObjectSecId": 0,
-                "interval": {
-                    "from": int(start_dt.replace(tzinfo=timezone.utc).timestamp()),
-                    "to": int(end_dt.replace(tzinfo=timezone.utc).timestamp()),
-                    "flags": 0
-                }
-            }
-        
-        url = f"https://hst-api.wialon.com/wialon/ajax.html?svc=report/exec_report&params={frappe.as_json(params)}&sid={sid}"
-        print(url)
-        res = requests.post(url)
-        data = res.json()
-        print(f"DATA:{data}")
+            "reportResourceId": frappe.db.get_value("Resources", resource, "resource_id"),
+            "reportTemplateId": frappe.db.get_value("Resource Report Template", {"parent": resource, "template_name": template}, "template_id"),
+            "reportTemplate": None,
+            "reportObjectId": frappe.db.get_value("Vehicle", unit, "custom_vehicle_id"),
+            "reportObjectSecId": 0,
+            "interval": {"from": start_time, "to": end_time, "flags": 0},
+        }
 
-        if "error" in data and data["error"] == 1:
-            print(f"old sid : {sid}")
-            print("2nd IFFFFFFFFFfff")
-            sid,gis_id = login()
-            print(f"new sid : {sid}")
-            update_session_id("Report Execution",sid,gis_id)
+        data = _exec_report(sid, params)
 
-            url = f"https://hst-api.wialon.com/wialon/ajax.html?svc=report/exec_report&params={frappe.as_json(params)}&sid={sid}"
-            res = requests.post(url)
-            data = res.json()
-            print(f"DATA:{data}")
-            tables = data["reportResult"]["tables"]
-            print(f"TABLES:{tables}")
-        else:
-            print("ELSEEEEE")
-            tables = data["reportResult"]["tables"]
-            print(f"TABLES:{tables}")
-        
-        final_result = {t['label']:{'colums':t['header'],'rows':[],"total_rows":t['rows'],"table_index":index} for index,t in enumerate(tables)}
-        print(f"final_result==========>>> {final_result}")
-        print(f"==========>>>> send sid:{sid}")
-        result = get_result_rows(sid,final_result)
-        print("*******************")
-        print(result)
-        return result
+        if isinstance(data, dict) and data.get("error") == 1:  # session expired
+            sid, gis_id = login()
+            update_session_id("Report Execution", sid, gis_id)
+            data = _exec_report(sid, params)
+
+        if not isinstance(data, dict) or "reportResult" not in data:
+            frappe.throw("Wialon could not run this report. Check the resource, template and unit.")
+
+        tables = data["reportResult"]["tables"]
+
+        final_result = {
+            t["label"]: {"colums": t["header"], "rows": [], "total_rows": t["rows"], "table_index": index}
+            for index, t in enumerate(tables)
+        }
+        return get_result_rows(sid, final_result)
+
+    except frappe.ValidationError:
+        raise
     except Exception as e:
-        print(f"=>>>> ERROR : {e}")
         frappe.log_error(frappe.get_traceback(), f"Error in get report result Function, {e}")
+        frappe.throw("Could not run the report. Please try again.")
 
 
 @frappe.whitelist()
@@ -117,8 +115,6 @@ def clean_up_result():
         url = f"https://hst-api.wialon.com/wialon/ajax.html?svc=report/cleanup_result&params={{}}&sid={sid}"
         res = requests.post(url)
         data = res.json()
-        print("=================")
-        print(data)
         # if "error" in data and data["error"] == 0:
         #     frappe.log_error("Report Cleared successfully")
         return data
