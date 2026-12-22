@@ -1,11 +1,53 @@
-<div id="vehicle-select-container"></div>
-<div id="trip-status-container" style="margin-top:10px;"></div>
-<div id="trip-results-container" style="margin-top:20px;"></div>
+<div class="vt-page vt-trip-page">
+    <div class="vt-card">
+        <div class="vt-filters">
+            <div class="form-group">
+                <label for="vehicle-select">{{ __("Select Vehicle") }}</label>
+                <select id="vehicle-select" class="form-control">
+                    <option value="All">{{ __("All Vehicles") }}</option>
+                </select>
+            </div>
+
+            <div class="form-group">
+                <label for="trip-status-select">{{ __("Trip Status") }}</label>
+                <select id="trip-status-select" class="form-control">
+                    <option value="Scheduled">{{ __("Scheduled") }}</option>
+                    <option value="In-Transit">{{ __("In-Transit") }}</option>
+                    <option value="Completed">{{ __("Completed") }}</option>
+                </select>
+            </div>
+
+            <div class="form-group">
+                <label for="trip-date-select">{{ __("Select Date") }}</label>
+                <div class="vt-date">
+                    <input type="date" id="trip-date-select" class="form-control" />
+                    <button type="button" id="trip-date-clear" class="btn btn-default btn-sm">{{ __("Clear") }}</button>
+                </div>
+            </div>
+        </div>
+        <div class="text-muted small">
+            {{ __("The date filters by planned departure for Scheduled trips, and by start date for In-Transit and Completed trips.") }}
+        </div>
+    </div>
+
+    <div id="trip-results-container"></div>
+</div>
+
 <style>
-    .action-btn {
-    width: 35px;   /* small circle size */
-    height: 35px;
-    padding: 0;
-    text-align: center;
-}
+    /* Breathing room from the page edges */
+    .vt-page { padding: 16px 24px 32px; max-width: 1500px; margin: 0 auto; }
+    .vt-card { padding: 16px 20px; margin-bottom: 20px; background: var(--card-bg, #fff); border: 1px solid var(--border-color, #d1d8dd); border-radius: 8px; }
+    .vt-filters { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 0 20px; max-width: 900px; }
+    .vt-date { display: flex; gap: 8px; }
+
+    .vt-trip-page .action-btn { width: 35px; height: 35px; padding: 0; text-align: center; }
+    .vt-trip-page .multi-col { display: flex; flex-direction: column; gap: 4px; }
+    .vt-trip-page .multi-col > div { min-height: 30px; display: flex; align-items: center; }
+    .vt-trip-page .delivery-action { display: flex; align-items: center; gap: 4px; }
+    .vt-trip-page .delivery-btn { padding: 4px 10px !important; font-size: 12px !important; height: 24px !important; line-height: 14px !important; white-space: nowrap; }
+    .vt-trip-page .delivery-time { text-align: left; font-size: 13px; }
+    .vt-trip-page .table td, .vt-trip-page .table th { vertical-align: middle; }
+    .vt-table-scroll { overflow-x: auto; }
+
+    @media (max-width: 576px) { .vt-page { padding: 12px 12px 24px; } }
 </style>

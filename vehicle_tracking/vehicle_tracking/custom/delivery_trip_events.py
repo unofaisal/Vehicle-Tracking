@@ -7,7 +7,13 @@ def validate(doc, method):
     This field should only be updated via the Trip Management page.
     """
     if doc.is_new():
-        # Allow new docs to be saved with the default "Scheduled" status
+        # A new trip always starts as "Scheduled". The custom field has no default, so
+        # without this a new trip had an empty status and never showed up in Trip
+        # Management; duplicating/amending a trip also copied its old status and times.
+        doc.custom_trip_status = "Scheduled"
+        doc.custom_start_time = None
+        doc.custom_end_time = None
+        doc.custom_reason = None
         return
 
     # Fetch the value currently stored in the database (before this save)
